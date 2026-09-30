@@ -1,0 +1,27 @@
+# Indian Evidence Act to Bharatiya Sakshya Adhiniyam mapping.
+# Source: Bharatiya Sakshya Adhiniyam 2023 (Act 47 of 2023). Effective 1 July 2024.
+iea_section,iea_title,bsa_section,bsa_title,notes
+3,Interpretation clause (facts/evidence),2,Interpretation clause,
+17,Admission defined,15,Admission defined,
+24,Confession caused by inducement,22,Confession caused by inducement,
+25,Confession to police officer,23(1),Confession to police officer,
+26,Confession by accused while in custody,23(2),Confession while in custody,
+27,How much of information received from accused may be proved,23(3),Discovery of fact from accused,Key provision in criminal cases
+30,Consideration of proved confession affecting person making it,24,Confession affecting co-accused,
+32,Cases in which statement of relevant fact by person who is dead,26,Statement of deceased or incapacitated person,Dying declaration
+45,Opinions of experts,39,Opinions of experts,
+46,Facts bearing upon opinions of experts,40,Facts bearing on expert opinion,
+54,Previous bad character not relevant,47,Previous bad character,
+65B,Admissibility of electronic records,63,Admissibility of electronic records,
+101,Burden of proof,104,Burden of proof,
+102,On whom burden of proof lies,105,On whom burden lies,
+103,Burden of proof as to particular fact,106,Burden as to particular fact,
+112,Birth during marriage conclusive proof,114,Birth during marriage,
+114,Court may presume existence of certain facts,117,Court may presume,
+118,Who may testify,118,Who may testify,
+119,Dumb witnesses,119,Witnesses who cannot speak,
+132,Witness not excused from answering,136,Witness not excused from answering,
+133,Accomplice,137,Accomplice,
+134,Number of witnesses,138,Number of witnesses,
+154,Question by party to his own witness,143,Hostile witness,
+157,Former statements of witness may be proved,148,Former statements,

@@ -1,0 +1,19 @@
+__pycache__/
+*.pyc
+.venv/
+venv/
+
+# runtime/case state and generated documents - not source
+mp-mars/cases/
+mp-mars/output/
+
+# throwaway diagnostic artifacts
+mp-mars/_diag_raw_response.txt
+mp-mars/_smoke_pass1.json
+mp-mars/_smoke_pass2.json
+
+.DS_Store
+
+# local Claude Code session state, not project source
+.claude/
+

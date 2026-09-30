@@ -1,0 +1,202 @@
+# Grounded in corpus/raw/MP HIGH COURT RULES AMENDED 07.06.2024.pdf
+# (= The High Court of Madhya Pradesh Rules, 2008, as amended).
+# Rule numbers below refer to Chapter X of that PDF unless stated otherwise.
+# This is a drafting checklist, not legal advice - every petition it produces
+# still needs the advocate's review before filing (see lawyer_gate).
+
+heading: |
+  IN THE HIGH COURT OF MADHYA PRADESH
+  PRINCIPAL SEAT AT JABALPUR / BENCH AT INDORE / BENCH AT GWALIOR
+
+benches: ["Jabalpur", "Indore", "Gwalior"]
+
+regimes:
+  pre_bnss:
+    label: "CrPC / IPC / Evidence Act regime"
+    cutoff: "2024-07-01"  # FIR dated before this falls here
+    crpc_or_bnss: "CrPC"
+    ipc_or_bns: "IPC"
+    iea_or_bsa: "Evidence Act"
+  post_bnss:
+    label: "BNSS / BNS / BSA regime"
+    cutoff: "2024-07-01"  # FIR dated on/after this falls here
+    crpc_or_bnss: "BNSS"
+    ipc_or_bns: "BNS"
+    iea_or_bsa: "BSA"
+
+# Source rule citations kept literal so defect_judge / drafting can quote them.
+general_criminal_matter_rules:
+  cause_title: "Ch.X R.43 - name, description, address with police station of each party; status of parties in the court of first instance"
+  first_paragraph: "Ch.X R.46 - state whether this is the first or a subsequent appeal/revision/application; if subsequent, disclose particulars and result of earlier proceedings"
+  content: "Ch.X R.45 - facts in brief; grounds numbered serially; relief prayed for"
+
+petition_types:
+  anticipatory_bail:
+    label: "Application for Anticipatory Bail"
+    provision:
+      pre_bnss: "438 CrPC"
+      post_bnss: "482 BNSS"
+    format_source: "MP HC Rules 2008, Ch.X R.54, Format No. 13"
+    applies_when: "applicant not yet arrested and apprehends arrest in the crime"
+    required_facts:
+      - fir_number
+      - date_of_fir
+      - police_station
+      - district
+      - applicant_name
+      - applicant_address
+      - applicant_permanent_residence
+      - sections_charged
+    strategy_rules:
+      - "Ch.X R.58 - must aver whether a similar application has been made to Supreme Court / High Court / Sessions Court, with date, result and coram if made"
+      - "Ch.X R.57 - if more than one accused, affidavit must state co-accused bail application status"
+      - "Ch.X R.59/60 - first application needs certified copy of any order rejecting bail; subsequent application needs certified copies of orders on earlier applications"
+    required_sections:
+      - cause_title
+      - memo_of_parties
+      - first_paragraph_application_number
+      - particulars_earlier_applications
+      - co_accused_statement
+      - facts
+      - grounds
+      - residence_declaration
+      - surety_undertaking
+      - prayer
+      - affidavit
+      - verification
+    prayer_template: "It is therefore prayed that the Court may kindly be pleased to order that the applicant be enlarged on bail in the event of his arrest in this case."
+
+  regular_bail:
+    label: "Application for Regular Bail"
+    provision:
+      pre_bnss: "439 CrPC"
+      post_bnss: "483 BNSS"
+    format_source: "MP HC Rules 2008, Ch.X R.54, Format No. 14"
+    applies_when: "applicant already arrested and in custody"
+    required_facts:
+      - fir_number
+      - date_of_fir
+      - police_station
+      - district
+      - applicant_name
+      - applicant_address
+      - date_of_arrest
+      - custody_status
+      - sections_charged
+    strategy_rules:
+      - "Ch.X R.58 - must aver whether a similar application has been made to Supreme Court / High Court / Sessions Court, with date, result and coram if made"
+      - "Ch.X R.57 - if more than one accused, affidavit must state co-accused bail application status"
+      - "Ch.X R.56 - if filed on instructions of someone other than the accused in custody, must be accompanied by an affidavit"
+      - "Ch.X R.59/60 - first application needs certified copy of any order rejecting bail; subsequent application needs certified copies of orders on earlier applications"
+    required_sections:
+      - cause_title
+      - memo_of_parties
+      - first_paragraph_application_number
+      - particulars_earlier_applications
+      - co_accused_statement
+      - facts
+      - grounds
+      - surety_undertaking
+      - prayer
+      - affidavit
+      - verification
+    prayer_template: "It is therefore prayed that the Court may kindly be pleased to enlarge the applicant on bail in Crime No. {fir_number} of Police Station {police_station}, District {district}."
+
+  default_bail:
+    label: "Application for Default / Statutory Bail"
+    provision:
+      pre_bnss: "167(2) CrPC"
+      post_bnss: "187(3) BNSS"
+    format_source: "No prescribed Format; follows general criminal-matter Rules 43-50 plus bail Rules 54-60"
+    applies_when: "investigation not completed and chargesheet not filed within the statutory period while the applicant is in custody"
+    custody_thresholds_days: {serious_offence: 90, other_offence: 60}
+    required_facts:
+      - fir_number
+      - date_of_fir
+      - police_station
+      - district
+      - applicant_name
+      - date_of_arrest
+      - custody_status
+      - sections_charged
+      - chargesheet_filed_status
+    required_sections:
+      - cause_title
+      - memo_of_parties
+      - first_paragraph_application_number
+      - facts
+      - custody_computation
+      - grounds
+      - surety_undertaking
+      - prayer
+      - affidavit
+      - verification
+
+  quashing_482:
+    label: "Petition for Quashing of FIR / Proceedings"
+    provision:
+      pre_bnss: "482 CrPC"
+      post_bnss: "528 BNSS"
+    format_source: "No prescribed Format; general criminal-matter Rules 43-50 apply"
+    applies_when: "applicant seeks quashing of the FIR, chargesheet or proceedings (e.g. dispute settled, no offence made out on the face of the FIR, abuse of process)"
+    required_facts:
+      - fir_number
+      - date_of_fir
+      - police_station
+      - district
+      - applicant_name
+      - sections_charged
+      - complainant_name
+    required_sections:
+      - cause_title
+      - memo_of_parties
+      - first_paragraph_application_number
+      - facts
+      - grounds
+      - prayer
+      - affidavit
+      - verification
+
+# Evidence items evidence_judge checks for, and whether a s.63 BSA / s.65B
+# Evidence Act certificate is required when the item is electronic.
+evidence_checklist:
+  fsl_report:
+    label: "FSL / forensic science laboratory report"
+    electronic: false
+  medical_report:
+    label: "Medical Legal Certificate (MLC) / medical report"
+    electronic: false
+  postmortem_report:
+    label: "Post-mortem report"
+    electronic: false
+  cdr:
+    label: "Call Detail Records (CDR)"
+    electronic: true
+  cctv:
+    label: "CCTV footage"
+    electronic: true
+  mobile_data_extraction:
+    label: "Mobile phone / data extraction report"
+    electronic: true
+
+# Strategy inputs that are always asked of the advocate, per the user's
+# lawyer_gate_questions.md prompt and MP HC Rules 54-58.
+strategy_inputs_always_required:
+  - field: prior_applications
+    label: "Previous bail or other applications in this FIR, with court, case number, date, outcome (or an explicit \"none\")"
+    group: "Prior proceedings"
+  - field: co_accused_bail_status
+    label: "Bail status of co-accused in the same FIR"
+    group: "Prior proceedings"
+  - field: criminal_antecedents
+    label: "Criminal antecedents of the applicant (or an explicit \"none\")"
+    group: "Strategy"
+  - field: grounds_emphasis
+    label: "Grounds the advocate wants to emphasise"
+    group: "Strategy"
+  - field: undertakings
+    label: "Undertakings the applicant will offer"
+    group: "Strategy"
+  - field: personal_hardship
+    label: "Personal hardship facts"
+    group: "Strategy"

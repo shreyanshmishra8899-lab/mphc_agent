@@ -1,0 +1,34 @@
+# CrPC to BNSS section mapping. Source: Bharatiya Nagarik Suraksha Sanhita 2023 (Act 46 of 2023).
+# Effective from 1 July 2024. VERIFY with latest gazette before filing.
+crpc_section,crpc_title,bnss_section,bnss_title,notes
+41,When police may arrest without warrant,35,When police may arrest without warrant,
+41A,Notice of appearance before police officer,35(7),Notice of appearance,
+57,Person arrested not to be detained more than 24 hours,58,Person arrested not to be detained,
+100,Search of place entered by person sought to be arrested,103,Search of place,
+154,Information in cognizable cases (FIR),173,Information in cognizable cases,
+156,Police officer's power to investigate cognizable case,175,Police officer's power to investigate,
+161,Examination of witnesses by police,180,Examination of witnesses by police,
+164,Recording of confessions and statements,183,Recording of confessions,
+167,Procedure when investigation cannot be completed in 24 hours,187,Procedure when investigation not completed,Crucial for default bail (90/60 days)
+173,Report of police officer on completion of investigation,193,Report of police officer,Chargesheet provision
+190,Cognizance of offences by Magistrate,210,Cognizance of offences,
+204,Issue of process,227,Issue of process,
+207,Supply to accused of copy of police report,230,Supply of copy to accused,
+227,Discharge,250,Discharge,
+228,Framing of charge,251,Framing of charge,
+309,Power to postpone or adjourn proceedings,346,Power to postpone,
+313,Power to examine accused,351,Power to examine accused,
+374,Appeals from convictions,415,Appeals from conviction,
+397,Revision,442,Revision,
+401,High Court's powers of revision,446,High Court's powers of revision,
+407,Power of High Court to transfer cases,449,Power of High Court to transfer,
+436,Bail in bailable offences,478,Bail in bailable offences,
+436A,Maximum period for which undertrial prisoner can be detained,479,Maximum period of detention of undertrial,
+437,When bail may be taken in case of non-bailable offence,480,When bail may be taken in non-bailable offence,Magistrate level
+437A,Bail to require accused to appear before next appellate court,481,Bail to appear before appellate court,
+438,Direction for grant of bail to person apprehending arrest,482,Anticipatory bail (pre-arrest bail),Direction for grant of bail
+439,Special powers of High Court or Court of Sessions regarding bail,483,Special powers regarding bail,Key bail provision for HC/Sessions
+441,Bond of accused and sureties,487,Bond of accused and sureties,
+482,Saving of inherent powers of High Court,528,Saving of inherent powers of High Court,Section 482/528 quashing
+483,Bail to require accused to appear before next court,484,Bail to appear,VERIFY numbering
+484,Transitional provision,530,Transitional provision,
