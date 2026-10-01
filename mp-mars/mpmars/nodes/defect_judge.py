@@ -19,7 +19,10 @@ from mpmars import llm, promptlib
 from mpmars.nodes.export import assemble_document
 from mpmars.rules import checklist
 
-CASE_NAME_RE = re.compile(r"\b[A-Z][a-zA-Z.]+\s+(?:v\.|vs\.?|versus)\s+[A-Z]", re.IGNORECASE)
+# Same-line only ([ \t], not \s) and capitalised party names only, so the
+# memo of parties' own "APPLICANT ... VERSUS ... RESPONDENT" block (VERSUS on
+# a line by itself) is not mistaken for a typed case name.
+CASE_NAME_RE = re.compile(r"\b[A-Z][a-zA-Z.]+[ \t]+(?i:v\.|vs\.?|versus)[ \t]+[A-Z]")
 TO_PROVIDE_RE = re.compile(r"\[TO PROVIDE", re.IGNORECASE)
 CITATION_REMOVED_RE = re.compile(r"\[CITATION REMOVED", re.IGNORECASE)
 

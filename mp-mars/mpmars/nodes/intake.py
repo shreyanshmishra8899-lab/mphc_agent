@@ -64,7 +64,8 @@ def _dedup_list_by_value(items: list[dict], value_key: str = "value") -> list[di
     seen = set()
     out = []
     for item in items:
-        key = (item.get(value_key) or item.get("name") or "").strip().lower()
+        key = (item.get(value_key) or item.get("name") or item.get("item_id")
+               or item.get("label") or "").strip().lower()
         if not key or key in seen:
             continue
         seen.add(key)

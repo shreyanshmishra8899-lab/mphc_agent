@@ -22,7 +22,9 @@ from pathlib import Path
 from typing import Optional
 
 from fastapi import FastAPI, File, HTTPException, UploadFile
+from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse, PlainTextResponse
+from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 
 from mpmars import llm
@@ -31,8 +33,19 @@ from mpmars.graph import get_graph
 ROOT = Path(__file__).resolve().parents[1]
 CASES_DIR = ROOT / "cases"
 CASES_DIR.mkdir(exist_ok=True)
+FRONTEND_DIR = ROOT / "frontend"
 
 app = FastAPI(title="MP-MARS", description="MP High Court Multi-Agent Petition Drafting Pipeline")
+
+# The bundled frontend is served from this same app (see mount at the bottom
+# of this file), but CORS is still enabled for local=* so the API can be
+# driven from a separately-hosted frontend or curl/Postman during dev.
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=["*"],
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
 
 
 def _case_path(case_id: str) -> Path:
@@ -166,3 +179,9 @@ def get_draft_docx(case_id: str):
         raise HTTPException(404, "No .docx exported yet for this case.")
     return FileResponse(path, filename="petition.docx",
                          media_type="application/vnd.openxmlformats-officedocument.wordprocessingml.document")
+
+
+# Must be mounted last: this catches every path not matched by a route
+# above (including "/"), so it serves frontend/index.html and its assets.
+if FRONTEND_DIR.exists():
+    app.mount("/", StaticFiles(directory=str(FRONTEND_DIR), html=True), name="frontend")

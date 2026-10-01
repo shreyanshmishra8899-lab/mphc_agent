@@ -98,9 +98,11 @@ def _after_defect_judge(state: GraphState) -> str:
     checks = state.get("defect_checks") or []
     fixable = [c for c in checks if c.get("status") == "defect" and c.get("severity") == "blocking"
                and c.get("check_id") in FIXABLE_BY_REDRAFT]
-    retry_count = state.get("draft_retry_count", 0)
+    # draft_retry_count is incremented on every drafting pass, including the
+    # first, so it counts drafts; retries used so far is one less.
+    retries_used = max(state.get("draft_retry_count", 0) - 1, 0)
     max_retries = state.get("max_draft_retries", 2)
-    if fixable and retry_count < max_retries:
+    if fixable and retries_used < max_retries:
         return "retry_drafting"
     return "export"
 
