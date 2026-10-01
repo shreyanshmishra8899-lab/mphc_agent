@@ -49,8 +49,10 @@ def run(state: dict) -> dict:
     pt = checklist.petition_type(petition_type) if petition_type else None
     required_facts = pt["required_facts"] if pt else []
 
-    fact_gaps = _fact_gaps(facts, required_facts)
-    for g in fact_gaps:
+    # Merge answers for every unfilled fact, not just the required ones:
+    # export.py also uses optional facts (e.g. applicant_age in the affidavit).
+    mergeable = list(dict.fromkeys(list(required_facts) + list(facts)))
+    for g in _fact_gaps(facts, mergeable):
         answer = advocate_answers.get(g["field"])
         if answer:
             facts[g["field"]] = {"value": answer, "source": "advocate", "confidence": 1.0, "page_ref": None}

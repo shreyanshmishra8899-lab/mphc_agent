@@ -76,7 +76,12 @@ def run(state: dict) -> dict:
     date_of_arrest = _fact_value(facts, "date_of_arrest")
     chargesheet_filed_status = (_fact_value(facts, "chargesheet_filed_status") or "").strip().lower()
     if date_of_arrest:
-        chargesheet_filed = chargesheet_filed_status in ("filed", "yes", "true")
+        # free text lifted from the chargesheet, not an enum - match on
+        # keywords, same as statute_route.rule_candidates
+        cs_not_filed = any(kw in chargesheet_filed_status for kw in
+                           ("not_filed", "not filed", "not yet", "false", "pending", "awaited"))
+        chargesheet_filed = (not cs_not_filed) and (
+            "filed" in chargesheet_filed_status or chargesheet_filed_status in ("yes", "true"))
         result = is_default_bail_due(
             date_of_arrest,
             is_serious_offence=_is_serious(sections_charged),
