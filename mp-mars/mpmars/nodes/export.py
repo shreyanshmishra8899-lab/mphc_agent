@@ -81,7 +81,9 @@ def _prayer(petition_type: str, facts: dict) -> str:
         return template
 
 
-def assemble_document(state: dict) -> dict:
+def assemble_document(state: dict, resolve_slots: bool = True) -> dict:
+    """`resolve_slots=False` leaves the [[CIT-xxx]] tags in place, for checks
+    that must not see the case names a resolved slot expands to."""
     facts = state.get("facts") or {}
     petition_type = state.get("petition_type") or "regular_bail"
     bench = state.get("bench", "Jabalpur")
@@ -96,7 +98,9 @@ def assemble_document(state: dict) -> dict:
 
     heading = f"IN THE HIGH COURT OF MADHYA PRADESH\n{BENCH_LINE.get(bench, BENCH_LINE['Jabalpur'])}"
     registration_line = f"{registration} NO. _______ OF {date.today().year}"
-    provision_line = f"(Application under {provision} of the {regime_labels.get('crpc_or_bnss', 'CrPC/BNSS')})"
+    # provision is e.g. "483 BNSS" / "167(2) CrPC": the suffix is the Act
+    provision_no = provision.split()[0] if provision else provision
+    provision_line = f"(Application under Section {provision_no} of the {regime_labels.get('crpc_or_bnss', 'CrPC/BNSS')})"
 
     applicant_line = (f"{_fv(facts, 'applicant_name')}, resident of {_fv(facts, 'applicant_address')}, "
                       f"Police Station {_fv(facts, 'police_station')}, District {_fv(facts, 'district')}")
@@ -119,16 +123,22 @@ def assemble_document(state: dict) -> dict:
 
     for name in ("facts", "custody_computation", "grounds"):
         if name in draft_sections:
-            sections[name] = _resolve_slots(draft_sections[name]["text"], slots_by_id)
+            text = draft_sections[name]["text"]
+            sections[name] = _resolve_slots(text, slots_by_id) if resolve_slots else text
 
     if petition_type == "anticipatory_bail":
         sections["residence_declaration"] = (
             f"That the applicant is permanent resident of {_fv(facts, 'applicant_address')}.")
 
+    undertakings = [u.strip(" -\t.") for u in re.split(r"[\n;]+", advocate_answers.get("undertakings") or "")
+                    if u.strip(" -\t.")]
     sections["surety_undertaking"] = (
-        (advocate_answers.get("undertakings") or "").strip()
-        or "That the applicant is ready to furnish adequate surety and shall abide by all the "
-           "directions and conditions which may be imposed by the Court."
+        "That the applicant is ready to furnish adequate surety and shall abide by all the directions "
+        "and conditions which may be imposed by the Court, and undertakes that he "
+        + "; ".join(undertakings) + "."
+        if undertakings else
+        "That the applicant is ready to furnish adequate surety and shall abide by all the "
+        "directions and conditions which may be imposed by the Court."
     )
     sections["prayer"] = _prayer(petition_type, facts)
     sections["affidavit"] = (

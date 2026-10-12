@@ -30,7 +30,7 @@ from mpmars.nodes import (
     drafting, citation_audit, defect_judge, export,
 )
 
-FIXABLE_BY_REDRAFT = {"D2", "D6", "D7"}
+FIXABLE_BY_REDRAFT = {"D2", "D6", "D7", "D9"}
 
 
 class GraphState(TypedDict, total=False):
@@ -67,6 +67,7 @@ class GraphState(TypedDict, total=False):
     max_retrieval_iterations: int
     judge_notes: list
     slots: list
+    rejected_chunks: list
     draft_sections: dict
     draft_retry_count: int
     max_draft_retries: int

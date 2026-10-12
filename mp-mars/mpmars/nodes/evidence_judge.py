@@ -49,8 +49,12 @@ def _evidence_grounds(evidence_items: list[dict], checklist_items: dict) -> list
         label = item.get("label") or checklist_items.get(item_id, {}).get("label", item_id)
         page_ref = item.get("page_ref")
         ref_tag = f" [{page_ref}]" if page_ref else ""
-        if not item.get("report_present"):
-            grounds.append(f"The {label} is not on record / stated to be awaited{ref_tag}.")
+        # only forensic/medical *reports* can be "missing"; documents the
+        # chargesheet lists (bank statements, agreements) are not reports
+        is_report = "report" in label.lower() or (
+            item_id in checklist_items and not checklist_items[item_id].get("electronic"))
+        if is_report and not item.get("report_present"):
+            grounds.append(f"The {label} does not form part of the material filed with the chargesheet{ref_tag}.")
         is_electronic = item.get("electronic") or checklist_items.get(item_id, {}).get("electronic")
         if is_electronic and item.get("s63_bsa_certificate") is not True:
             grounds.append(

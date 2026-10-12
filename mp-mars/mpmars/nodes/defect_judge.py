@@ -110,6 +110,28 @@ def _check_d8_electronic_evidence(state: dict) -> dict:
     }
 
 
+STATUTORY_CLAIM_RE = re.compile(
+    r"default bail|statutory bail|statutory period|permissible period|"
+    r"in excess of the (?:permissible|statutory|prescribed)|"
+    r"period (?:prescribed|specified|provided) (?:under|by|in)", re.IGNORECASE)
+
+
+def _check_d9_unsupported_custody_claim(full_text: str, state: dict) -> dict:
+    """The custody arithmetic is computed in code (evidence_judge); the model
+    must not assert an entitlement that computation does not support."""
+    claims = STATUTORY_CLAIM_RE.findall(full_text)
+    bad = bool(claims) and state.get("default_bail_due") is not True
+    return {
+        "check_id": "D9", "status": "defect" if bad else "ok", "severity": "blocking",
+        "detail": ("The draft claims a statutory custody period / default-bail entitlement "
+                   f"(\"{claims[0]}\") but the computed default_bail_due is "
+                   f"{state.get('default_bail_due')}." if bad else
+                   "No unsupported statutory-custody claim in the draft."),
+        "fix_hint": ("Remove the claim that a statutory custody period has expired or that default "
+                     "bail is due; rely on the custody duration as a ground for bail instead.") if bad else "",
+    }
+
+
 def _check_d2_llm(full_text: str, state: dict) -> dict:
     prompt = promptlib.render(
         "defect_judge_scrutiny",
@@ -145,8 +167,10 @@ def run(state: dict) -> dict:
         _check_d4_antecedents(state),
         _check_d5_annexures(full_text, petition_type),
         _check_d6_to_provide(full_text),
-        _check_d7_bare_case_names(full_text),
+        # unresolved text: a resolved judgment slot legitimately contains "X vs Y"
+        _check_d7_bare_case_names(assemble_document(state, resolve_slots=False)["full_text"]),
         _check_d8_electronic_evidence(state),
+        _check_d9_unsupported_custody_claim(full_text, state),
     ]
 
     judge_notes = list(state.get("judge_notes") or [])
