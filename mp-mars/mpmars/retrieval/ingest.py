@@ -48,16 +48,73 @@ def _doc_meta_for(path: Path) -> tuple[str, str, str]:
     return (re.sub(r"[^A-Z0-9]+", "_", path.stem.upper()), path.stem, "statute")
 
 
+def _leading_int(number: str) -> int:
+    return int(re.match(r"\d+", number).group())
+
+
+def section_headers(page_text: str) -> list[tuple[str, int]]:
+    """(section number, char offset) for each section heading on a statute
+    page, in order. Headings whose number runs backwards (list items such as
+    "1. ..." inside a section) are dropped."""
+    headers, last = [], -1
+    for m in SECTION_RE.finditer(page_text):
+        n = _leading_int(m.group(1))
+        if n >= last:
+            headers.append((m.group(1), m.start(1)))
+            last = n
+    return headers
+
+
+def section_spans(page_text: str) -> list[tuple[str, int, int]]:
+    """(section number, start, end) for each section whose heading is on the
+    page; each section runs to the next heading or the end of the page."""
+    headers = section_headers(page_text)
+    return [(number, off, headers[i + 1][1] if i + 1 < len(headers) else len(page_text))
+            for i, (number, off) in enumerate(headers)]
+
+
+def section_text(page_text: str, label: str, max_chars: int = 2500) -> str:
+    """Text of the single section named by a label like "s.528 BNSS", cut out
+    of its page; the whole page (trimmed) if the label is a range or unknown."""
+    m = re.match(r"s\.(\S+)\s", label or "")
+    if m:
+        for number, start, end in section_spans(page_text):
+            if number == m.group(1):
+                return page_text[start:end].strip()[:max_chars]
+    return page_text.strip()[:max_chars + 500]
+
+
+def span_label(doc_id: str, page_text: str, start: int, end: int) -> str | None:
+    """Label of the section that contributes most of page_text[start:end],
+    or None if the page has no usable headings. Lets a retrieved passage be
+    cited as s.528 rather than as whichever section happens to open its page."""
+    headers = section_headers(page_text)
+    if not headers:
+        return None
+    best, best_overlap = None, -1
+    for i, (number, off) in enumerate(headers):
+        nxt = headers[i + 1][1] if i + 1 < len(headers) else len(page_text)
+        # text before the first heading belongs to the previous page's section
+        lo = 0 if i == 0 else off
+        overlap = min(end, nxt) - max(start, lo)
+        if overlap > best_overlap:
+            best, best_overlap = number, overlap
+    return f"s.{best} {doc_id}"
+
+
 def _section_label(doc_id: str, role: str, page_text: str, page_no: int) -> str:
     if role == "rule":
         m = CH_RULE_RE.search(page_text)
         if m:
             return f"Ch.{m.group(1)} R.{m.group(2)}"
         return f"p{page_no}"
-    m = SECTION_RE.search(page_text)
-    if m:
-        return f"s.{m.group(1)} {doc_id}"
-    return f"p{page_no}"
+    headers = section_headers(page_text)
+    if not headers:
+        return f"p{page_no}"
+    first, last = headers[0][0], headers[-1][0]
+    if first == last:
+        return f"s.{first} {doc_id}"
+    return f"ss.{first}-{last} {doc_id}"
 
 
 def ingest_pdf(path: Path) -> int:
@@ -99,7 +156,29 @@ def load_chunks() -> list[dict]:
     return chunks
 
 
+def relabel_processed() -> int:
+    """Recomputes section_or_para for every chunk already in corpus/processed
+    without re-extracting the PDFs (text and chunk ids are untouched, so the
+    vector index does not need rebuilding). Returns the number of changed labels."""
+    changed = 0
+    for jsonl_path in sorted(PROCESSED_DIR.glob("*.jsonl")):
+        rows = [json.loads(line) for line in open(jsonl_path, encoding="utf-8") if line.strip()]
+        for row in rows:
+            label = _section_label(row["doc_id"], row["rhetorical_role"], row["text"], row["page_no"])
+            if label != row["section_or_para"]:
+                row["section_or_para"] = label
+                changed += 1
+        with open(jsonl_path, "w", encoding="utf-8") as f:
+            for row in rows:
+                f.write(json.dumps(row, ensure_ascii=False) + "\n")
+    return changed
+
+
 def main() -> None:
+    import sys
+    if "--relabel" in sys.argv:
+        print(f"relabelled {relabel_processed()} chunks")
+        return
     PROCESSED_DIR.mkdir(parents=True, exist_ok=True)
     total = 0
     for pdf_path in sorted(RAW_DIR.glob("*.pdf")):

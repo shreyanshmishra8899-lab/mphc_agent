@@ -26,6 +26,36 @@ statute/rule provisions until you drop judgment PDFs in there and re-run
 (`rhetorical_role="judgment"` for anything not in `ingest.py`'s `DOC_META`
 table, though right now nothing hits that path).
 
+### Vector search (Chroma)
+
+Statute/rule search is BM25 + a local [Chroma](https://www.trychroma.com)
+vector index (`corpus/chroma/`, git-ignored). Pages are split into ~900-char
+passages and embedded with Chroma's bundled `all-MiniLM-L6-v2` (ONNX, CPU,
+no server; ~80 MB downloaded once to `~/.cache/chroma`). The index is built
+on first use and rebuilt whenever `corpus/processed/` changes; pre-build it
+with:
+
+```bash
+python -m mpmars.retrieval.chroma_index
+```
+
+Knobs (environment variables): `MPMARS_EMBED_BACKEND=ollama` with
+`MPMARS_EMBED_MODEL=nomic-embed-text` (after `ollama pull`) to embed via
+Ollama; `MPMARS_BM25_WEIGHT` (default 0.6) for the lexical/semantic blend;
+`MPMARS_DENSE_BACKEND=tfidf` to force the old TF-IDF stand-in. `GET /health`
+reports which backend is live as `dense_backend`.
+
+### Optional: judgments from Indian Kanoon
+
+Set `INDIANKANOON_API_TOKEN` before starting `uvicorn` and retrieval queries
+with `target="judgment"` are answered by the Indian Kanoon API
+(`mpmars/retrieval/kanoon.py`) - Supreme Court + MP High Court by default,
+change with `MPMARS_KANOON_DOCTYPES`. This is the only part of the pipeline
+that leaves localhost: party names and FIR particulars are stripped from the
+query first, requests are billed per call, and responses are cached under
+`corpus/kanoon_cache/`. Without the token the pipeline behaves as before
+(statute/rule text only).
+
 ## Running it
 
 ```bash
@@ -103,8 +133,9 @@ If that is too slow for iterative testing:
   s.167(2) / BNSS s.187(3)), deliberately kept LLM-free.
 - `mpmars/retrieval/` - `ingest.py` builds `corpus/processed/*.jsonl`
   (one chunk per PDF page); `bm25_index.py` (lexical) +
-  `dense_index.py` (TF-IDF/LSA stand-in for real embeddings - see its
-  docstring) are combined in `hybrid.py`.
+  `chroma_index.py` (local Chroma vector DB, real sentence embeddings) are
+  blended in `hybrid.py`. `dense_index.py` (TF-IDF/LSA) is the automatic
+  fallback if Chroma or its embedding model can't load.
 - `eval/pscore.py` - self-consistency score for a drafted case (no
   gold-labelled cases exist yet under `eval/gold/`, so this scores
   completeness/citation-pass-rate/defects rather than comparing to a

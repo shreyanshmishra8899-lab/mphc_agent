@@ -100,7 +100,9 @@ class PageTextsRequest(BaseModel):
 
 @app.get("/health")
 def health():
-    return {"ollama_available": llm.is_available(), "model": llm.OLLAMA_MODEL}
+    from mpmars.retrieval import hybrid
+    return {"ollama_available": llm.is_available(), "model": llm.OLLAMA_MODEL,
+            "dense_backend": hybrid.dense_backend}
 
 
 @app.post("/cases")

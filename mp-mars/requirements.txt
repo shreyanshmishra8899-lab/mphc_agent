@@ -6,6 +6,7 @@ requests
 numpy
 scikit-learn
 rank_bm25
+chromadb
 pymupdf
 pytesseract
 python-docx

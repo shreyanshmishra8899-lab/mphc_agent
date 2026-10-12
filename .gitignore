@@ -6,6 +6,8 @@ venv/
 # runtime/case state and generated documents - not source
 mp-mars/cases/
 mp-mars/output/
+mp-mars/corpus/kanoon_cache/
+mp-mars/corpus/chroma/
 
 # throwaway diagnostic artifacts
 mp-mars/_diag_raw_response.txt
@@ -17,3 +19,6 @@ mp-mars/_smoke_pass2.json
 # local Claude Code session state, not project source
 .claude/
 
+
+# runtime logs
+*.log
