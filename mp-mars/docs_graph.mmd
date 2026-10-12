@@ -1,0 +1,33 @@
+---
+config:
+  flowchart:
+    curve: linear
+---
+graph TD;
+	__start__([<p>__start__</p>]):::first
+	intake(intake)
+	statute_route(statute_route)
+	lawyer_gate(lawyer_gate)
+	evidence_judge(evidence_judge)
+	retrieval(retrieval)
+	drafting(drafting)
+	citation_audit(citation_audit)
+	defect_judge(defect_judge)
+	export(export)
+	__end__([<p>__end__</p>]):::last
+	__start__ --> intake;
+	citation_audit -.-> defect_judge;
+	citation_audit -. &nbsp;retry_retrieval&nbsp; .-> retrieval;
+	defect_judge -. &nbsp;retry_drafting&nbsp; .-> drafting;
+	defect_judge -.-> export;
+	drafting --> citation_audit;
+	evidence_judge --> retrieval;
+	intake --> statute_route;
+	lawyer_gate -. &nbsp;end&nbsp; .-> __end__;
+	lawyer_gate -. &nbsp;continue&nbsp; .-> evidence_judge;
+	retrieval --> drafting;
+	statute_route --> lawyer_gate;
+	export --> __end__;
+	classDef default fill:#f2f0ff,line-height:1.2
+	classDef first fill-opacity:0
+	classDef last fill:#bfb6fc
