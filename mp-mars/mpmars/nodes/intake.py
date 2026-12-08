@@ -7,10 +7,14 @@ the keys it changed (LangGraph convention).
 from __future__ import annotations
 
 import json
+import re
 
 from mpmars import llm, promptlib
 from mpmars.pdf_utils import extract_pages
+from mpmars.rules.custody_math import parse_date_or_none
 from mpmars.rules.section_maps import classify_regime
+
+BNSS_COMMENCEMENT = "2024-07-01"  # BNS/BNSS/BSA in force for FIRs registered on or after this date
 
 PAGES_PER_BATCH = 5
 
@@ -53,7 +57,9 @@ def _merge_batch(accum: dict, batch_result: dict) -> dict:
         if isinstance(schema_val, list):
             accum.setdefault(key, [])
             if isinstance(val, list):
-                accum[key].extend(val)
+                # models sometimes return bare strings instead of objects
+                accum[key].extend(v if isinstance(v, dict) else {"value": str(v), "source": "extracted"}
+                                  for v in val if v)
         else:
             if isinstance(val, dict):
                 accum[key] = _merge_scalar(accum.get(key), val)
@@ -98,9 +104,44 @@ def _extract_facts_from_pages(page_texts: dict[str, str]) -> dict:
     return accum
 
 
+def _sections_from_answer(text: str) -> list[str]:
+    """'420, 406, 34 IPC' -> ['420 IPC', '406 IPC', '34 IPC'] (the Act suffix
+    is usually written once at the end)."""
+    parts = [p.strip() for p in re.split(r"[,;/]|\band\b", text or "") if p.strip()]
+    act = next((m.group(0) for p in reversed(parts)
+                for m in [re.search(r"\b(IPC|BNS|BNSS|CrPC|IEA|BSA)\b", p, re.I)] if m), "")
+    return [p if re.search(r"[A-Za-z]{2,}", p) or not act else f"{p} {act}" for p in parts]
+
+
+def _regime(fir_date: str | None, sections_charged: list[str]) -> str | None:
+    d = parse_date_or_none(fir_date)
+    if d:
+        return "post_bnss" if d.isoformat() >= BNSS_COMMENCEMENT else "pre_bnss"
+    for section in sections_charged:
+        regime = classify_regime(section)
+        if regime:
+            return regime
+    return None
+
+
 def run(state: dict) -> dict:
     source_files = state.get("source_files") or []
     page_texts = dict(state.get("page_texts") or {})
+
+    # Resumed run (advocate answers submitted): the graph restarts at intake,
+    # but the chargesheet was already extracted - don't pay for the LLM
+    # extraction again or overwrite facts with a fresh, possibly different,
+    # extraction. Only refresh what the advocate's answers can change.
+    if state.get("intake_ok") and state.get("facts"):
+        sections_charged = list(state.get("sections_charged") or [])
+        answer = (state.get("advocate_answers") or {}).get("sections_charged")
+        if not sections_charged and answer:
+            sections_charged = _sections_from_answer(answer)
+        facts = state["facts"]
+        fir_date = (facts.get("date_of_fir") or {}).get("value") or \
+            (state.get("advocate_answers") or {}).get("date_of_fir")
+        return {"sections_charged": sections_charged, "fir_date": fir_date,
+                "regime": _regime(fir_date, sections_charged), "status": "intake_done"}
 
     if source_files and not page_texts:
         page_no = 1
@@ -127,6 +168,7 @@ def run(state: dict) -> dict:
     co_accused = [
         {"name": item.get("name") or item.get("value"), "bail_status": item.get("bail_status") or "TO_PROVIDE"}
         for item in extracted.get("co_accused", [])
+        if item.get("name") or item.get("value")
     ]
     evidence_items = [
         {
@@ -144,11 +186,9 @@ def run(state: dict) -> dict:
     sections_charged = [s.get("value") for s in extracted.get("sections_charged", []) if s.get("value")]
 
     fir_date = facts.get("date_of_fir", {}).get("value")
-    regime = None
-    if fir_date:
-        regime = "post_bnss" if fir_date >= "2024-07-01" else "pre_bnss"
-    elif sections_charged:
-        regime = classify_regime(sections_charged[0])
+    # string comparison of "12-08-2024" >= "2024-07-01" was wrong for every
+    # non-ISO date; compare real dates
+    regime = _regime(fir_date, sections_charged)
 
     result = {
         "page_texts": page_texts,
@@ -159,6 +199,8 @@ def run(state: dict) -> dict:
         "fir_date": fir_date,
         "regime": regime,
         "status": "intake_done",
+        "intake_ok": "_intake_error" not in extracted,  # a failed batch is re-extracted on resume
+        "error": None,
     }
     if "_intake_error" in extracted:
         result["error"] = extracted["_intake_error"]

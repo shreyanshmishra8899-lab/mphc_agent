@@ -6,16 +6,20 @@ facts, asks the advocate for what's missing, routes to a petition type,
 retrieves supporting statute/rule text, drafts, audits every citation, runs
 a defect check, and exports a `.docx`/`.txt`.
 
-**Everything runs locally.** No API keys. The only external dependency is a
-locally running [Ollama](https://ollama.com) server serving
-`qwen2.5:7b-instruct` (already pulled on this machine).
+The LLM runs on the [Groq API](https://console.groq.com) (default model
+`openai/gpt-oss-120b`). Retrieval (BM25 + Chroma) still runs locally.
+
+> Chargesheet text, extracted facts and party names are sent to Groq. Use
+> synthetic or anonymised chargesheets unless you are cleared to send real
+> case data to a third-party API.
 
 ## One-time setup
 
 ```bash
 pip install -r requirements.txt
+copy .env.example .env                  # Windows (macOS/Linux: cp .env.example .env)
+# then open .env and set GROQ_API_KEY=gsk_...   (key from https://console.groq.com/keys)
 python -m mpmars.retrieval.ingest      # builds corpus/processed/*.jsonl from corpus/raw/*.pdf
-ollama serve                            # if not already running
 ```
 
 Check `corpus/raw/`: it currently has bare acts (IPC, CrPC/BNSS, Evidence
@@ -55,6 +59,26 @@ that leaves localhost: party names and FIR particulars are stripped from the
 query first, requests are billed per call, and responses are cached under
 `corpus/kanoon_cache/`. Without the token the pipeline behaves as before
 (statute/rule text only).
+
+## Deployment
+
+See [DEPLOY.md](DEPLOY.md): backend on Hugging Face Spaces, frontend on Vercel.
+
+## Web frontend (React)
+
+The UI lives in `web/` (React + Vite + Tailwind): a case register, live
+pipeline progress, the advocate's questions form and an in-page draft viewer.
+
+```bash
+cd web
+npm install          # first time only
+npm run build        # writes web/dist/, which uvicorn then serves at http://127.0.0.1:8000/
+```
+
+For frontend development, run `npm run dev` in `web/` (with uvicorn still
+running on port 8000) and open http://localhost:5173 - it reloads on every
+save and proxies API calls to the backend. If `web/dist/` does not exist,
+run `npm run build` first - otherwise http://127.0.0.1:8000/ shows only the API.
 
 ## Running it
 
@@ -101,24 +125,23 @@ curl localhost:8000/cases/<case_id>                  # full state, incl. defect_
 python -m eval.pscore <case_id>
 ```
 
-`GET /health` reports whether Ollama is reachable.
+`GET /health` reports whether the Groq API is reachable with your key.
 
-## Performance - read this before testing
+## Performance and rate limits
 
-This machine's Ollama install runs `qwen2.5:7b-instruct` on **CPU only** (no
-GPU detected - confirmed via `ollama ps`). A single structured-JSON call
-(e.g. chargesheet extraction, citation verification) takes **roughly
-2-4 minutes**. One full case run makes on the order of 10-15 such calls
-(intake, statute routing, advocate questions, retrieval query generation,
-drafting, one citation-audit call per authority cited, one defect check),
-so **expect a full run to take 30-60 minutes**, not seconds.
+On Groq a full case run takes about 1-3 minutes instead of 30-60 minutes on
+local CPU Ollama. One run makes roughly 10-20 LLM calls (intake, routing,
+advocate questions, retrieval query generation, citation audits, drafting,
+defect check).
 
-If that is too slow for iterative testing:
-- `ollama pull qwen2.5:3b-instruct` (or `1.5b`) and set
-  `OLLAMA_MODEL=qwen2.5:3b-instruct` before starting `uvicorn` - much faster,
-  lower quality.
-- Or raise `MPMARS_LLM_TIMEOUT` (seconds, default 600) if you see read-timeout
-  errors instead of waiting longer.
+Groq's free tier has per-minute and per-day token limits. The client retries
+automatically on HTTP 429 (honouring `retry-after`), so a run may pause
+briefly instead of failing. If you hit the daily limit, switch models in
+`.env`, e.g. `GROQ_MODEL=llama-3.1-8b-instant` (faster, lower quality) or
+`GROQ_MODEL=openai/gpt-oss-20b`.
+
+Knobs: `GROQ_MODEL`, `MPMARS_LLM_TIMEOUT` (seconds, default 120),
+`MPMARS_LLM_MAX_RETRIES` (default 5), `MPMARS_LLM_MAX_TOKENS` (default 4096).
 
 ## Layout
 

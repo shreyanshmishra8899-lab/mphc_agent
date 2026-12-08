@@ -14,7 +14,8 @@ import json
 
 from mpmars import llm, promptlib
 from mpmars.rules.section_maps import map_all_sections
-from mpmars.rules.custody_math import is_default_bail_due
+from mpmars.rules.custody_math import is_default_bail_due, parse_date_or_none
+from mpmars.nodes.lawyer_gate import merge_advocate_answers
 
 
 def _fact_value(facts: dict, key: str) -> str | None:
@@ -32,17 +33,20 @@ def rule_candidates(facts: dict, regime: str | None) -> dict:
 
     # custody_status/chargesheet_filed_status are free text lifted from the
     # chargesheet by the LLM, not an enum - match on keywords, not equality.
-    in_custody = any(kw in custody_status for kw in
-                     ("custody", "arrest", "jail", "incarcerat", "detention"))
+    # check the negative phrasings first: "not arrested" / "not in custody"
+    # contain the positive keywords "arrest" / "custody"
     not_arrested = (not custody_status) or any(kw in custody_status for kw in
-                     ("not_arrested", "not arrested", "absconding", "at large", "anticipat"))
+                     ("not_arrested", "not arrested", "not in custody", "not yet arrested",
+                      "absconding", "at large", "anticipat", "apprehend", "released"))
+    in_custody = (not not_arrested) and any(kw in custody_status for kw in
+                     ("custody", "arrest", "jail", "incarcerat", "detention", "remand"))
     cs_not_filed = any(kw in chargesheet_filed for kw in
                        ("not_filed", "not filed", "not yet", "false", "pending", "awaited"))
     cs_filed = ("filed" in chargesheet_filed) and not cs_not_filed
 
     if in_custody:
         candidates.append("regular_bail")
-        if date_of_arrest and cs_not_filed:
+        if parse_date_or_none(date_of_arrest) and cs_not_filed:
             due = is_default_bail_due(date_of_arrest, is_serious_offence=True, chargesheet_filed=False)
             if due["default_bail_due"]:
                 candidates.append("default_bail")
@@ -80,7 +84,10 @@ def _llm_tiebreak(facts: dict, candidates: list[str], unmapped_sections: list[st
 
 
 def run(state: dict) -> dict:
-    facts = state.get("facts") or {}
+    # Apply the advocate's answers before routing, not only in lawyer_gate:
+    # on a resumed run an answered custody_status / chargesheet status must
+    # be able to change the petition type.
+    facts = merge_advocate_answers(dict(state.get("facts") or {}), state.get("advocate_answers") or {})
     sections_charged = state.get("sections_charged") or []
     regime = state.get("regime")
 
@@ -106,6 +113,7 @@ def run(state: dict) -> dict:
         petition_type = candidates[0]
 
     return {
+        "facts": facts,
         "candidates": candidates,
         "unmapped_sections": unmapped,
         "section_map": section_map,

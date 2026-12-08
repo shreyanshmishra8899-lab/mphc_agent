@@ -22,3 +22,11 @@ mp-mars/_smoke_pass2.json
 
 # runtime logs
 *.log
+
+# secrets - API keys live here
+.env
+mp-mars/.env
+
+# React frontend (mp-mars/web): dependencies and build output
+mp-mars/web/node_modules/
+mp-mars/web/dist/

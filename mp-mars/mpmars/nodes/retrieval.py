@@ -98,7 +98,7 @@ def run(state: dict) -> dict:
     )
     try:
         result = llm.complete_json(prompt)
-        queries = result.get("queries", [])
+        queries = [q for q in (result.get("queries") or []) if isinstance(q, dict)]
     except (llm.LLMUnavailableError, llm.LLMOutputError):
         # deterministic fallback so the pipeline still produces citable slots
         queries = [{"q": provision, "target": "statute", "proposition": "governing provision"}]
@@ -126,8 +126,11 @@ def run(state: dict) -> dict:
             effective = "statute" if target == "judgment" else target  # no Kanoon: fall back to statutes
             yield from hybrid.search(q_text, k=MAX_LOCAL_CANDIDATES, target=effective)
 
+    if not queries:  # model replied but with no usable queries
+        queries = [{"q": provision, "target": "statute", "proposition": "governing provision"}]
+
     for query in queries[:MAX_QUERIES]:
-        q_text = query.get("q", "")
+        q_text = str(query.get("q") or "")
         target = query.get("target", "statute")
         proposition = query.get("proposition", q_text)
         if not q_text:

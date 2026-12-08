@@ -11,16 +11,48 @@ will check by hand, so it must be deterministic.
 """
 from __future__ import annotations
 
+import re
 from datetime import date, datetime
 
 SERIOUS_OFFENCE_THRESHOLD_DAYS = 90
 OTHER_OFFENCE_THRESHOLD_DAYS = 60
 
 
+_DATE_FORMATS = ("%Y-%m-%d", "%d-%m-%Y", "%d/%m/%Y", "%d.%m.%Y", "%d-%m-%y", "%d/%m/%y",
+                 "%d %B %Y", "%d %b %Y", "%B %d, %Y", "%b %d, %Y", "%d %B, %Y", "%d %b, %Y")
+_DATE_IN_TEXT_RE = re.compile(
+    r"\d{4}-\d{1,2}-\d{1,2}|\d{1,2}[-/.]\d{1,2}[-/.]\d{2,4}|\d{1,2}\s+[A-Za-z]{3,9},?\s+\d{4}")
+
+
 def _parse_date(value: str | date) -> date:
+    """Parses the date formats that actually show up in chargesheets and
+    advocate answers (Indian day-first order: 14-08-2024, 14/08/2024,
+    14.08.2024, 14 August 2024, ISO 2024-08-14), also when the date is
+    embedded in a phrase such as "in judicial custody since 14-08-2024".
+    Raises ValueError if no date can be found."""
+    if isinstance(value, datetime):
+        return value.date()
     if isinstance(value, date):
         return value
-    return datetime.strptime(value, "%Y-%m-%d").date()
+    text = str(value).strip()
+    candidates = [text] + _DATE_IN_TEXT_RE.findall(text)
+    for candidate in candidates:
+        candidate = candidate.strip().rstrip(".,")
+        for fmt in _DATE_FORMATS:
+            try:
+                return datetime.strptime(candidate, fmt).date()
+            except ValueError:
+                continue
+    raise ValueError(f"Unrecognised date: {value!r}")
+
+
+def parse_date_or_none(value) -> date | None:
+    if not value:
+        return None
+    try:
+        return _parse_date(value)
+    except ValueError:
+        return None
 
 
 def days_in_custody(date_of_arrest: str | date, as_of: str | date | None = None) -> int:

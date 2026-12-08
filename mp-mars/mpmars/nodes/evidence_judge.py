@@ -12,7 +12,7 @@ from __future__ import annotations
 import re
 from datetime import date
 
-from mpmars.rules.custody_math import is_default_bail_due
+from mpmars.rules.custody_math import is_default_bail_due, parse_date_or_none
 
 # Bare section numbers (either regime, suffix stripped) conventionally
 # punished with death, life imprisonment, or >=10 years - i.e. the 90-day
@@ -28,10 +28,13 @@ SERIOUS_OFFENCE_SECTIONS = {
     "397", "311",
 }
 _SECTION_SUFFIX_RE = re.compile(r"\b(IPC|BNS|CrPC|BNSS|IEA|BSA)\b", re.IGNORECASE)
+_SECTION_NO_RE = re.compile(r"\d{1,3}(?:\(\d+\))?(?:-?[A-Z])?")
 
 
-def _bare_section(raw: str) -> str:
-    return _SECTION_SUFFIX_RE.sub("", raw).replace("Section", "").replace("section", "").strip().strip(",")
+def _bare_sections(raw: str) -> list[str]:
+    """'302/34 IPC' -> ['302', '34']; 's.304-B IPC' -> ['304-B']; '103(1) BNS' -> ['103(1)']."""
+    text = _SECTION_SUFFIX_RE.sub(" ", str(raw or ""))
+    return _SECTION_NO_RE.findall(text)
 
 
 def _fact_value(facts: dict, key: str) -> str | None:
@@ -39,7 +42,7 @@ def _fact_value(facts: dict, key: str) -> str | None:
 
 
 def _is_serious(sections_charged: list[str]) -> bool:
-    return any(_bare_section(s) in SERIOUS_OFFENCE_SECTIONS for s in sections_charged)
+    return any(num in SERIOUS_OFFENCE_SECTIONS for s in sections_charged for num in _bare_sections(s))
 
 
 def _evidence_grounds(evidence_items: list[dict], checklist_items: dict) -> list[str]:
@@ -79,7 +82,7 @@ def run(state: dict) -> dict:
     default_bail_due = None
     date_of_arrest = _fact_value(facts, "date_of_arrest")
     chargesheet_filed_status = (_fact_value(facts, "chargesheet_filed_status") or "").strip().lower()
-    if date_of_arrest:
+    if parse_date_or_none(date_of_arrest):
         # free text lifted from the chargesheet, not an enum - match on
         # keywords, same as statute_route.rule_candidates
         cs_not_filed = any(kw in chargesheet_filed_status for kw in

@@ -39,6 +39,18 @@ def _fact_gaps(facts: dict, required_facts: list[str]) -> list[dict]:
     return gaps
 
 
+def merge_advocate_answers(facts: dict, advocate_answers: dict) -> dict:
+    """Fills every unfilled fact for which the advocate gave an answer.
+    Shared with statute_route so routing sees the answers too."""
+    for g in _fact_gaps(facts, list(dict.fromkeys(list(facts) + list(advocate_answers)))):
+        answer = advocate_answers.get(g["field"])
+        if isinstance(answer, str):
+            answer = answer.strip()
+        if answer and g["field"] in facts:
+            facts[g["field"]] = {"value": answer, "source": "advocate", "confidence": 1.0, "page_ref": None}
+    return facts
+
+
 def run(state: dict) -> dict:
     facts = dict(state.get("facts") or {})
     petition_type = state.get("petition_type")
@@ -51,11 +63,16 @@ def run(state: dict) -> dict:
 
     # Merge answers for every unfilled fact, not just the required ones:
     # export.py also uses optional facts (e.g. applicant_age in the affidavit).
-    mergeable = list(dict.fromkeys(list(required_facts) + list(facts)))
-    for g in _fact_gaps(facts, mergeable):
-        answer = advocate_answers.get(g["field"])
-        if answer:
-            facts[g["field"]] = {"value": answer, "source": "advocate", "confidence": 1.0, "page_ref": None}
+    for key in required_facts:
+        facts.setdefault(key, {"value": None, "source": "TO_PROVIDE", "confidence": None, "page_ref": None})
+    # sections_charged is extracted as a list into state["sections_charged"],
+    # never into facts - without this the advocate was asked for the
+    # sections on every round even when the chargesheet already had them
+    sections_charged = state.get("sections_charged") or []
+    if sections_charged and not (facts.get("sections_charged") or {}).get("value"):
+        facts["sections_charged"] = {"value": ", ".join(sections_charged), "source": "extracted",
+                                     "confidence": None, "page_ref": None}
+    facts = merge_advocate_answers(facts, advocate_answers)
     fact_gaps = _fact_gaps(facts, required_facts)  # recompute after merge
 
     strategy_items = checklist.strategy_inputs_always_required()

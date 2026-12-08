@@ -39,6 +39,7 @@ class GraphState(TypedDict, total=False):
     registration: str
     source_files: list
     page_texts: dict
+    intake_ok: bool
     facts: dict
     evidence_items: list
     co_accused: list
@@ -97,8 +98,15 @@ def _after_citation_audit(state: GraphState) -> str:
 
 def _after_defect_judge(state: GraphState) -> str:
     checks = state.get("defect_checks") or []
+    # D6 counts [TO PROVIDE] placeholders in the whole document, but most come
+    # from missing facts in the boilerplate (cause title, affidavit) that a
+    # redraft cannot fill - only retry for D6 if the LLM-drafted sections
+    # themselves contain placeholders, otherwise it burns redraft passes.
+    drafted_placeholders = sum((s or {}).get("to_provide_count", 0)
+                               for s in (state.get("draft_sections") or {}).values())
     fixable = [c for c in checks if c.get("status") == "defect" and c.get("severity") == "blocking"
-               and c.get("check_id") in FIXABLE_BY_REDRAFT]
+               and c.get("check_id") in FIXABLE_BY_REDRAFT
+               and (c.get("check_id") != "D6" or drafted_placeholders > 0)]
     # draft_retry_count is incremented on every drafting pass, including the
     # first, so it counts drafts; retries used so far is one less.
     retries_used = max(state.get("draft_retry_count", 0) - 1, 0)

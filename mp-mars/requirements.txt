@@ -1,13 +1,16 @@
 fastapi
 uvicorn
+python-multipart
 pydantic>=2
 pyyaml
 requests
+python-dotenv
 numpy
 scikit-learn
 rank_bm25
 chromadb
 pymupdf
 pytesseract
+pillow
 python-docx
 langgraph

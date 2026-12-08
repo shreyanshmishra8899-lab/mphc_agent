@@ -142,10 +142,14 @@ def _check_d2_llm(full_text: str, state: dict) -> dict:
     try:
         result = llm.complete_json(prompt)
         checks = result.get("checks", [])
-        d2 = next((c for c in checks if c.get("id") == "D2"), None)
+        if not isinstance(checks, list):
+            checks = []
+        d2 = next((c for c in checks if isinstance(c, dict) and c.get("id") == "D2"), None)
         if d2:
-            return {"check_id": "D2", "status": d2.get("status", "ok"),
-                    "severity": d2.get("severity", "warning"),
+            status = str(d2.get("status", "ok")).lower()
+            severity = str(d2.get("severity", "warning")).lower()
+            return {"check_id": "D2", "status": status if status in ("ok", "defect") else "ok",
+                    "severity": severity if severity in ("blocking", "warning") else "warning",
                     "detail": d2.get("detail", ""), "fix_hint": d2.get("fix_hint", "")}
     except (llm.LLMUnavailableError, llm.LLMOutputError) as exc:
         return {"check_id": "D2", "status": "ok", "severity": "warning",

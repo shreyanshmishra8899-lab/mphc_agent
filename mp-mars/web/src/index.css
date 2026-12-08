@@ -1,0 +1,35 @@
+@import "tailwindcss";
+
+@theme {
+  --color-ink: #14213d;
+  --color-ink-2: #22335a;
+  --color-parchment: #f4efe3;
+  --color-paper: #fffdf7;
+  --color-rule: #d8cdb5;
+  --color-gold: #9c7a3c;
+  --color-gold-soft: #efe4cc;
+  --color-muted: #6b6457;
+  --color-claret: #7a1f2b;
+  --color-claret-soft: #f6e3e3;
+  --color-verdant: #2f5d3a;
+  --color-verdant-soft: #e3eedf;
+  --font-serif: "Libre Baskerville", Georgia, "Times New Roman", serif;
+  --font-sans: "Source Sans 3", system-ui, -apple-system, "Segoe UI", sans-serif;
+}
+
+@layer base {
+  html { background: var(--color-parchment); }
+  body { @apply font-sans text-ink antialiased; }
+  h1, h2, h3 { @apply font-serif; }
+}
+
+/* thin double rule used under section headings, like a court form */
+.double-rule {
+  border-bottom: 3px double var(--color-rule);
+}
+
+@keyframes pulse-ring {
+  0% { box-shadow: 0 0 0 0 rgba(156, 122, 60, 0.45); }
+  100% { box-shadow: 0 0 0 10px rgba(156, 122, 60, 0); }
+}
+.pulse-ring { animation: pulse-ring 1.4s ease-out infinite; }
