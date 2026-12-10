@@ -60,9 +60,35 @@ query first, requests are billed per call, and responses are cached under
 `corpus/kanoon_cache/`. Without the token the pipeline behaves as before
 (statute/rule text only).
 
+## Run with Docker (easiest)
+
+Needs only [Docker](https://docs.docker.com/get-docker/) and a Groq API key.
+
+```bash
+cd mp-mars
+cp .env.example .env          # Windows: copy .env.example .env   - then put your GROQ_API_KEY in it
+docker compose up --build     # first build takes a few minutes
+```
+
+Open http://localhost:8000. Cases and generated petitions are kept in
+`cases/` and `output/` on your machine. Stop with Ctrl+C (or
+`docker compose down`).
+
+Without compose:
+
+```bash
+docker build -t mpmars .
+docker run -p 8000:8000 --env-file .env -v ./cases:/app/cases -v ./output:/app/output mpmars
+```
+
+The image contains the backend, the React frontend, Tesseract OCR (English +
+Hindi) and the search index. Your API key is never baked into it - it's read
+from `.env` at run time.
+
 ## Deployment
 
-See [DEPLOY.md](DEPLOY.md): backend on Hugging Face Spaces, frontend on Vercel.
+See [DEPLOY.md](DEPLOY.md): the whole app (backend + frontend) on Railway from the same
+Dockerfile, with Vercel optional for the frontend.
 
 ## Web frontend (React)
 

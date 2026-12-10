@@ -1,0 +1,21 @@
+# secrets - pass them at run time instead
+.env
+.env.*
+!.env.example
+
+# runtime data and build output
+cases/
+output/
+corpus/chroma/
+corpus/raw/
+web/node_modules/
+web/dist/
+
+# not needed in the image
+deploy/
+**/__pycache__/
+*.pyc
+*.log
+.venv/
+venv/
+.git

@@ -15,11 +15,12 @@ Run: python -m eval.pscore <case_id>
 from __future__ import annotations
 
 import json
+import os
 import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-CASES_DIR = ROOT / "cases"
+CASES_DIR = Path(os.environ.get("MPMARS_DATA_DIR") or ROOT) / "cases"
 
 sys.path.insert(0, str(ROOT))
 from mpmars.rules import checklist  # noqa: E402

@@ -9,6 +9,7 @@ draft text to run its scrutiny checks before this node ever runs.
 """
 from __future__ import annotations
 
+import os
 import re
 from datetime import date
 from pathlib import Path
@@ -17,7 +18,7 @@ from docx import Document
 
 from mpmars.rules import checklist
 
-OUTPUT_DIR = Path(__file__).resolve().parents[2] / "output"
+OUTPUT_DIR = Path(os.environ.get("MPMARS_DATA_DIR") or Path(__file__).resolve().parents[2]) / "output"
 
 BENCH_LINE = {
     "Jabalpur": "PRINCIPAL SEAT AT JABALPUR",

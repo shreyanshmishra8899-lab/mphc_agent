@@ -44,8 +44,12 @@ from mpmars import llm
 from mpmars.graph import get_graph
 
 ROOT = Path(__file__).resolve().parents[1]
-CASES_DIR = ROOT / "cases"
-CASES_DIR.mkdir(exist_ok=True)
+# MPMARS_DATA_DIR: where cases/ and output/ live (default: mp-mars/). On a
+# host with a persistent volume (Railway, Render) point it at the volume
+# mount so cases survive redeploys and restarts.
+DATA_DIR = Path(os.environ.get("MPMARS_DATA_DIR") or ROOT)
+CASES_DIR = DATA_DIR / "cases"
+CASES_DIR.mkdir(parents=True, exist_ok=True)
 FRONTEND_DIR = ROOT / "web" / "dist"      # React build (npm run build in web/)
 
 app = FastAPI(title="MP-MARS", description="MP High Court Multi-Agent Petition Drafting Pipeline")

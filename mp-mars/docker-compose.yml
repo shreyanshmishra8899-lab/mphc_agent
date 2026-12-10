@@ -1,0 +1,14 @@
+# docker compose up --build      -> http://localhost:8000
+# Needs a .env file next to this one (copy .env.example and add GROQ_API_KEY).
+services:
+  mpmars:
+    build: .
+    image: mpmars:latest
+    ports:
+      - "8000:8000"
+    env_file: .env
+    volumes:
+      # keep cases and generated petitions on the host across restarts
+      - ./cases:/app/cases
+      - ./output:/app/output
+    restart: unless-stopped
