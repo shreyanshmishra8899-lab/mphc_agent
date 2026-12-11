@@ -4,15 +4,15 @@ __pycache__/
 venv/
 
 # runtime/case state and generated documents - not source
-mp-mars/cases/
-mp-mars/output/
-mp-mars/corpus/kanoon_cache/
-mp-mars/corpus/chroma/
+mp-mars/backend/cases/
+mp-mars/backend/output/
+mp-mars/backend/corpus/kanoon_cache/
+mp-mars/backend/corpus/chroma/
 
 # throwaway diagnostic artifacts
-mp-mars/_diag_raw_response.txt
-mp-mars/_smoke_pass1.json
-mp-mars/_smoke_pass2.json
+mp-mars/backend/_diag_raw_response.txt
+mp-mars/backend/_smoke_pass1.json
+mp-mars/backend/_smoke_pass2.json
 
 .DS_Store
 
@@ -25,8 +25,8 @@ mp-mars/_smoke_pass2.json
 
 # secrets - API keys live here
 .env
-mp-mars/.env
+mp-mars/backend/.env
 
-# React frontend (mp-mars/web): dependencies and build output
-mp-mars/web/node_modules/
-mp-mars/web/dist/
+# React frontend (mp-mars/frontend): dependencies and build output
+mp-mars/frontend/node_modules/
+mp-mars/frontend/dist/
