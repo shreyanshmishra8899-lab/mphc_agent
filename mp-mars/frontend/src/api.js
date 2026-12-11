@@ -1,8 +1,10 @@
 // Thin wrapper over the FastAPI backend.
-// - Local: same origin (served by uvicorn) or proxied by Vite in dev.
-// - Vercel: set VITE_API_URL to the backend, e.g. https://<user>-mp-mars.hf.space
+// - Local: VITE_API_URL=http://localhost:8000 in frontend/.env (or the Vite dev proxy).
+// - Vercel: set VITE_API_URL to the backend URL (see src/config.js)
 
-export const API_BASE = (import.meta.env.VITE_API_URL || "").replace(/\/$/, "");
+import { API_URL } from "./config";
+
+export const API_BASE = API_URL;
 const KEY_STORAGE = "mpmars_access_key";
 
 function accessKey() {

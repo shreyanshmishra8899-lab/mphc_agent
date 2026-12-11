@@ -2,6 +2,8 @@ __pycache__/
 *.pyc
 .venv/
 venv/
+node_modules/
+dist/
 
 # runtime/case state and generated documents - not source
 mp-mars/backend/cases/
@@ -25,7 +27,9 @@ mp-mars/backend/_smoke_pass2.json
 
 # secrets - API keys live here
 .env
-mp-mars/backend/.env
+**/.env
+!.env.example
+!**/.env.example
 
 # React frontend (mp-mars/frontend): dependencies and build output
 mp-mars/frontend/node_modules/

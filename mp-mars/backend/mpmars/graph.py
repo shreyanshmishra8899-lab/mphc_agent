@@ -14,7 +14,7 @@ lawyer_gate.py for why statute_route runs first):
 
 The human-in-the-loop step (lawyer_gate) does not use LangGraph's interrupt()
 primitive: it just returns `awaiting_advocate=True` and the graph ends. The
-API layer (api/main.py) persists that state, later merges the advocate's
+API layer (main.py) persists that state, later merges the advocate's
 answers into `advocate_answers`, and re-invokes the graph from the same
 state - lawyer_gate is idempotent, so this is equivalent to a resume without
 depending on a checkpointer.

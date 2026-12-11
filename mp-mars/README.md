@@ -16,6 +16,7 @@ The LLM runs on the [Groq API](https://console.groq.com) (default model
 ## One-time setup
 
 ```bash
+cd mp-mars/backend
 pip install -r requirements.txt
 copy .env.example .env                  # Windows (macOS/Linux: cp .env.example .env)
 # then open .env and set GROQ_API_KEY=gsk_...   (key from https://console.groq.com/keys)
@@ -43,9 +44,7 @@ with:
 python -m mpmars.retrieval.chroma_index
 ```
 
-Knobs (environment variables): `MPMARS_EMBED_BACKEND=ollama` with
-`MPMARS_EMBED_MODEL=nomic-embed-text` (after `ollama pull`) to embed via
-Ollama; `MPMARS_BM25_WEIGHT` (default 0.6) for the lexical/semantic blend;
+Knobs (environment variables): `MPMARS_BM25_WEIGHT` (default 0.6) for the lexical/semantic blend;
 `MPMARS_DENSE_BACKEND=tfidf` to force the old TF-IDF stand-in. `GET /health`
 reports which backend is live as `dense_backend`.
 
@@ -65,12 +64,13 @@ query first, requests are billed per call, and responses are cached under
 Needs only [Docker](https://docs.docker.com/get-docker/) and a Groq API key.
 
 ```bash
-cd mp-mars
+cd mp-mars/backend
 cp .env.example .env          # Windows: copy .env.example .env   - then put your GROQ_API_KEY in it
 docker compose up --build     # first build takes a few minutes
 ```
 
-Open http://localhost:8000. Cases and generated petitions are kept in
+The API is then at http://localhost:8000 (check http://localhost:8000/health);
+run the frontend as below. Cases and generated petitions are kept in
 `cases/` and `output/` on your machine. Stop with Ctrl+C (or
 `docker compose down`).
 
@@ -81,36 +81,34 @@ docker build -t mpmars .
 docker run -p 8000:8000 --env-file .env -v ./cases:/app/cases -v ./output:/app/output mpmars
 ```
 
-The image contains the backend, the React frontend, Tesseract OCR (English +
+The image contains the backend, Tesseract OCR (English +
 Hindi) and the search index. Your API key is never baked into it - it's read
 from `.env` at run time.
 
 ## Deployment
 
-See [DEPLOY.md](DEPLOY.md): the whole app (backend + frontend) on Railway from the same
-Dockerfile, with Vercel optional for the frontend.
+See [DEPLOY.md](DEPLOY.md): the backend (`backend/`) on Railway from its
+Dockerfile, the frontend (`frontend/`) on Vercel.
 
 ## Web frontend (React)
 
-The UI lives in `web/` (React + Vite + Tailwind): a case register, live
+The UI lives in `frontend/` (React + Vite + Tailwind): a case register, live
 pipeline progress, the advocate's questions form and an in-page draft viewer.
 
 ```bash
-cd web
-npm install          # first time only
-npm run build        # writes web/dist/, which uvicorn then serves at http://127.0.0.1:8000/
+cd mp-mars/frontend
+copy .env.example .env   # then set VITE_API_URL=http://localhost:8000
+npm install              # first time only
+npm run dev              # http://localhost:5173 (backend must be running on :8000)
 ```
 
-For frontend development, run `npm run dev` in `web/` (with uvicorn still
-running on port 8000) and open http://localhost:5173 - it reloads on every
-save and proxies API calls to the backend. If `web/dist/` does not exist,
-run `npm run build` first - otherwise http://127.0.0.1:8000/ shows only the API.
+`npm run build` writes the production build to `frontend/dist/`.
 
 ## Running it
 
 ```bash
-cd mp-mars
-uvicorn api.main:app --reload --port 8000
+cd mp-mars/backend
+uvicorn main:app --reload --port 8000
 ```
 
 Then, from another terminal (or curl/Postman):

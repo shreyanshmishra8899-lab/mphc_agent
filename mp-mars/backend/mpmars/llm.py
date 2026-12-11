@@ -10,7 +10,7 @@ Configuration (environment variables, or a `.env` file in mp-mars/ - see
   MPMARS_LLM_MAX_RETRIES  retries on rate-limit / 5xx errors (default 5)
 
 The public interface (complete, complete_json, is_available,
-LLMUnavailableError, LLMOutputError) is unchanged from the old Ollama client,
+LLMUnavailableError, LLMOutputError) is unchanged from the earlier client,
 so no node had to change.
 
 Note: chargesheet text, facts and party names ARE sent to Groq's servers now.
@@ -35,7 +35,7 @@ MAX_TOKENS = int(os.environ.get("MPMARS_LLM_MAX_TOKENS", "8192"))
 # max_tokens and the rate limit; low effort is plenty for extraction/drafting
 REASONING_EFFORT = os.environ.get("MPMARS_REASONING_EFFORT", "low")
 
-# kept so older imports (api/main.py, eval scripts) don't break
+# kept so older imports (main.py, eval scripts) don't break
 MODEL = GROQ_MODEL
 
 

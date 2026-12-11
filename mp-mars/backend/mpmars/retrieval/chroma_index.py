@@ -10,16 +10,11 @@ few hundred tokens, so each page is split into overlapping windows
 parent page chunk. A query matches passages, and results are collapsed back to
 one hit per page, so callers still get the same chunk dicts as BM25Index.
 
-Embeddings (set before starting the process):
-  MPMARS_EMBED_BACKEND=default  Chroma's bundled all-MiniLM-L6-v2 (ONNX, CPU,
-                                no server; the model is downloaded once to
-                                ~/.cache/chroma). This is the default.
-  MPMARS_EMBED_BACKEND=ollama   an embedding model served by the local Ollama,
-                                named by MPMARS_EMBED_MODEL
-                                (default nomic-embed-text; `ollama pull` it).
+Embeddings: Chroma's bundled all-MiniLM-L6-v2 (ONNX, CPU, no server; the
+model is downloaded once to ~/.cache/chroma).
 
 The index persists under corpus/chroma/ and is rebuilt automatically when the
-processed corpus or the embedding backend changes.
+processed corpus changes.
 
 Build ahead of time (otherwise the first search builds it):
   python -m mpmars.retrieval.chroma_index
@@ -28,16 +23,12 @@ from __future__ import annotations
 
 import hashlib
 import os
-import re
 from pathlib import Path
 
 from mpmars.retrieval.bm25_index import _matches_target
 from mpmars.retrieval.ingest import load_chunks, span_label
 
 PERSIST_DIR = Path(__file__).resolve().parents[2] / "corpus" / "chroma"
-EMBED_BACKEND = os.environ.get("MPMARS_EMBED_BACKEND", "default").lower()
-EMBED_MODEL = os.environ.get("MPMARS_EMBED_MODEL", "nomic-embed-text")
-OLLAMA_HOST = os.environ.get("OLLAMA_HOST", "http://localhost:11434")
 
 WINDOW_CHARS = 900     # ~200 tokens: inside MiniLM's 256-token limit
 WINDOW_OVERLAP = 150
@@ -52,16 +43,11 @@ class ChromaUnavailableError(RuntimeError):
 
 def _embedding_function():
     from chromadb.utils import embedding_functions as ef
-    if EMBED_BACKEND == "ollama":
-        return ef.OllamaEmbeddingFunction(url=OLLAMA_HOST, model_name=EMBED_MODEL, timeout=120)
     return ef.DefaultEmbeddingFunction()
 
 
 def _collection_name() -> str:
-    # one collection per embedding backend, so vectors of different
-    # dimensions / models never mix
-    tag = "minilm" if EMBED_BACKEND != "ollama" else re.sub(r"[^a-z0-9]+", "_", EMBED_MODEL.lower())
-    return f"mpmars_{tag}"[:60]
+    return "mpmars_minilm"
 
 
 def split_passages(text: str, size: int = WINDOW_CHARS, overlap: int = WINDOW_OVERLAP) -> list[str]:
@@ -111,7 +97,7 @@ class ChromaIndex:
             self._collection = self._open_or_build()
         except ChromaUnavailableError:
             raise
-        except Exception as exc:  # embedding model download / Ollama / disk problems
+        except Exception as exc:  # embedding model download / disk problems
             raise ChromaUnavailableError(f"Chroma index unavailable: {exc}") from exc
 
     def _open_or_build(self):
@@ -138,7 +124,7 @@ class ChromaIndex:
                 metas.append({"chunk_id": chunk["chunk_id"], "doc_id": chunk["doc_id"],
                               "rhetorical_role": chunk.get("rhetorical_role", "")})
         print(f"[chroma] embedding {len(docs)} passages from {len(self.chunks)} pages "
-              f"(backend={EMBED_BACKEND}) - first build only...", flush=True)
+              "(MiniLM) - first build only...", flush=True)
         for i in range(0, len(docs), BATCH):
             collection.add(ids=ids[i:i + BATCH], documents=docs[i:i + BATCH],
                            metadatas=metas[i:i + BATCH])

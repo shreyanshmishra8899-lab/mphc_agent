@@ -8,8 +8,6 @@ cases/
 output/
 corpus/chroma/
 corpus/raw/
-web/node_modules/
-web/dist/
 
 # not needed in the image
 deploy/

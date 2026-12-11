@@ -14,11 +14,12 @@ Endpoints:
 The three POST endpoints that run the pipeline accept `?async_run=1`: the run
 then happens in a background thread, the call returns at once, and
 GET /cases/{case_id} shows `running` / `current_node` as each stage finishes
-(the React frontend in web/ polls it for live progress). Without the flag
+(the React frontend polls it for live progress). Without the flag
 they block until the run pauses or finishes, as before.
   GET  /health                          Groq API reachability
+  GET  /                                plain status check
 
-Run: uvicorn api.main:app --reload
+Run (from mp-mars/backend): uvicorn main:app --reload
 """
 from __future__ import annotations
 
@@ -37,26 +38,21 @@ from typing import Optional
 from fastapi import FastAPI, File, HTTPException, Query, Request, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse, JSONResponse, PlainTextResponse
-from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 
 from mpmars import llm
 from mpmars.graph import get_graph
 
-ROOT = Path(__file__).resolve().parents[1]
-# MPMARS_DATA_DIR: where cases/ and output/ live (default: mp-mars/). On a
+BASE_DIR = Path(__file__).resolve().parent
+# MPMARS_DATA_DIR: where cases/ and output/ live (default: mp-mars/backend/). On a
 # host with a persistent volume (Railway, Render) point it at the volume
 # mount so cases survive redeploys and restarts.
-DATA_DIR = Path(os.environ.get("MPMARS_DATA_DIR") or ROOT)
+DATA_DIR = Path(os.environ.get("MPMARS_DATA_DIR") or BASE_DIR)
 CASES_DIR = DATA_DIR / "cases"
 CASES_DIR.mkdir(parents=True, exist_ok=True)
-FRONTEND_DIR = ROOT / "web" / "dist"      # React build (npm run build in web/)
 
 app = FastAPI(title="MP-MARS", description="MP High Court Multi-Agent Petition Drafting Pipeline")
 
-# The bundled frontend is served from this same app (see mount at the bottom
-# of this file), but CORS is still enabled for local=* so the API can be
-# driven from a separately-hosted frontend or curl/Postman during dev.
 # Optional shared access key for a public deployment (e.g. Hugging Face
 # Spaces): when MPMARS_ACCESS_KEY is set, every /cases request must send it
 # as the X-Access-Key header (or ?key= for plain download links), so random
@@ -73,9 +69,15 @@ async def require_access_key(request: Request, call_next):
     return await call_next(request)
 
 
+# The frontend is hosted separately (Vercel), so the browser needs CORS.
+# ALLOWED_ORIGINS: comma-separated list, e.g.
+#   https://mp-mars.vercel.app,http://localhost:5173
+# Unset or "*" allows any origin (fine for local work).
+ALLOWED_ORIGINS = [o.strip().rstrip("/") for o in os.getenv("ALLOWED_ORIGINS", "*").split(",") if o.strip()] or ["*"]
+
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["*"],
+    allow_origins=ALLOWED_ORIGINS,
     allow_methods=["*"],
     allow_headers=["*"],
 )
@@ -330,12 +332,6 @@ def get_draft_docx(case_id: str):
                          media_type="application/vnd.openxmlformats-officedocument.wordprocessingml.document")
 
 
-# Must be mounted last: this catches every path not matched by a route
-# above (including "/"), so it serves the React build in web/dist.
-if FRONTEND_DIR.exists():
-    app.mount("/", StaticFiles(directory=str(FRONTEND_DIR), html=True), name="frontend")
-else:  # API-only deployment (e.g. Hugging Face Space; frontend on Vercel)
-    @app.get("/")
-    def root():
-        return {"service": "MP-MARS API", "health": "/health",
-                "note": "The web frontend is hosted separately (see DEPLOY.md)."}
+@app.get("/")
+def root():
+    return {"status": "ok"}

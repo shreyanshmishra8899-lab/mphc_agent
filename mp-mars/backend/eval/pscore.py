@@ -10,7 +10,7 @@ labelled cases, extend this module to also score against them rather than
 replacing this self-consistency score.
 
 Run: python -m eval.pscore <case_id>
-(reads mp-mars/cases/<case_id>.json, written by api/main.py)
+(reads mp-mars/cases/<case_id>.json, written by main.py)
 """
 from __future__ import annotations
 

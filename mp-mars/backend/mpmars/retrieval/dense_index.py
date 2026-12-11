@@ -1,12 +1,10 @@
 """Lightweight "semantic" retrieval over corpus/processed/*.jsonl.
 
-There is no local embedding model available offline (only qwen2.5:7b-instruct
-is pulled via Ollama, and this machine's bandwidth makes pulling a dedicated
-embedding model impractical). As a stand-in, this builds a TF-IDF + Truncated
-SVD (LSA) space with scikit-learn, which still catches synonym/paraphrase
-matches that pure BM25 token overlap misses. Swap this module for real
-embeddings (e.g. after `ollama pull nomic-embed-text`) by replacing `_vectorize`
-- the `search()` interface is identical to BM25Index.search().
+Fallback for chroma_index.py when chromadb or its embedding model is
+unavailable (see hybrid.py). It builds a TF-IDF + Truncated SVD (LSA) space
+with scikit-learn, which still catches synonym/paraphrase matches that pure
+BM25 token overlap misses. The `search()` interface is identical to
+BM25Index.search().
 """
 from __future__ import annotations
 

@@ -31,7 +31,7 @@ RUN --mount=type=secret,id=GITHUB_TOKEN,mode=0444,required=false \
     if [ -n "$TOKEN" ]; then URL="$(echo "$REPO_URL" | sed "s#https://#https://x-access-token:${TOKEN}@#")"; else URL="$REPO_URL"; fi; \
     git clone --depth 1 --branch "$BRANCH" "$URL" repo && rm -rf repo/.git
 
-WORKDIR /home/user/repo/mp-mars
+WORKDIR /home/user/repo/mp-mars/backend
 RUN pip install --no-cache-dir --user -r requirements.txt
 
 # Build the Chroma vector index now (downloads the MiniLM embedding model
@@ -39,4 +39,4 @@ RUN pip install --no-cache-dir --user -r requirements.txt
 RUN python -m mpmars.retrieval.chroma_index || echo "Chroma index not built now - it will be built on first use"
 
 EXPOSE 7860
-CMD ["sh", "-c", "python -m uvicorn api.main:app --host 0.0.0.0 --port ${PORT:-7860}"]
+CMD ["sh", "-c", "python -m uvicorn main:app --host 0.0.0.0 --port ${PORT:-7860}"]
